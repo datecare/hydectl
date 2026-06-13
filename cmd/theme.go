@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"strconv"
 
 	"hydectl/internal/hydeshell"
 
@@ -9,15 +10,18 @@ import (
 )
 
 var (
-	skipClone    bool
-	fetchTheme   string
-	selectTheme  bool
-	listThemes   bool
-	jsonOutput   bool
-	previewTheme string
-	previewText  string
-	themeName    string
-	themeURL     string
+	skipClone      bool
+	fetchTheme     string
+	selectTheme    bool
+	listThemes     bool
+	jsonOutput     bool
+	previewTheme   string
+	previewText    string
+	themeName      string
+	themeURL       string
+	importAll      bool
+	batchSize      int
+	skipInstalled  bool
 )
 
 // themeCmd represents the base command for theme operations
@@ -78,6 +82,21 @@ var themeImportCmd = &cobra.Command{
 			return
 		}
 
+		if importAll {
+			importArgs := []string{"--all"}
+			if skipClone {
+				importArgs = append(importArgs, "--skip-clone")
+			}
+			if batchSize > 0 {
+				importArgs = append(importArgs, "--batch-size", strconv.Itoa(batchSize))
+			}
+			if skipInstalled {
+				importArgs = append(importArgs, "--skip-installed")
+			}
+			hydeshell.RunCommand("theme.import", importArgs...)
+			return
+		}
+
 		if jsonOutput {
 			fmt.Println("Fetching JSON data after cloning.")
 			hydeshell.RunCommand("theme.import", "--json")
@@ -101,7 +120,7 @@ var themeImportCmd = &cobra.Command{
 		if listThemes {
 			hydeshell.RunCommand("theme.import", "--list")
 		}
-		if !jsonOutput && previewTheme == "" && previewText == "" && !skipClone && fetchTheme == "" && !selectTheme && !listThemes {
+		if !jsonOutput && previewTheme == "" && previewText == "" && !skipClone && fetchTheme == "" && !selectTheme && !listThemes && !importAll {
 			hydeshell.RunCommand("theme.import", "--select")
 		}
 	},
@@ -120,6 +139,9 @@ func init() {
 	themeImportCmd.Flags().StringVarP(&fetchTheme, "fetch", "f", "", "Fetch and update a specific theme by name ('all' to fetch all themes)")
 	themeImportCmd.Flags().StringVar(&themeName, "name", "", "Name of the theme to import")
 	themeImportCmd.Flags().StringVar(&themeURL, "url", "", "URL of the theme to import. Accepts a URL or a path to a local theme")
+	themeImportCmd.Flags().BoolVarP(&importAll, "all", "a", false, "Install all themes from the gallery catalog")
+	themeImportCmd.Flags().IntVarP(&batchSize, "batch-size", "b", 0, "Number of themes to install per batch (0 = all at once)")
+	themeImportCmd.Flags().BoolVar(&skipInstalled, "skip-installed", false, "Skip themes already installed in ~/.config/hyde/themes")
 	themeImportCmd.MarkFlagsRequiredTogether("name", "url")
 
 	themeCmd.AddCommand(themeImportCmd)
